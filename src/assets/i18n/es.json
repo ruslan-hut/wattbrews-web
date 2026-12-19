@@ -545,7 +545,19 @@
     "waitingForResponse": "Esperando respuesta de la estación de carga...",
     "redirecting": "Redirigiendo a sesión activa...",
     "connectionLost": "Conexión perdida. Intentando reconectar...",
-    "timeout": "La estación de carga no responde. Por favor, comprueba tu conexión e inténtalo de nuevo."
+    "timeout": "La estación de carga no responde. Por favor, comprueba tu conexión e inténtalo de nuevo.",
+    "paymentMethods": "Métodos de pago",
+    "reasons": {
+      "noCard": "No hay ninguna tarjeta de pago utilizable. Añade una nueva tarjeta o contacta con soporte.",
+      "cardFailed": "La tarjeta seleccionada falló en un pago anterior. Elige otra tarjeta.",
+      "cardExpiring": "La tarjeta seleccionada caduca en menos de un mes. Añade una nueva tarjeta.",
+      "cardNotFound": "No se ha encontrado la tarjeta seleccionada. Elige otra tarjeta.",
+      "unpaidSession": "No se pudo cobrar tu sesión anterior. Actualiza tu método de pago.",
+      "paymentPending": "El pago de tu sesión anterior aún se está procesando. Inténtalo de nuevo en un minuto.",
+      "stationUnavailable": "La estación de carga no está disponible o no aceptó el comando. Inténtalo más tarde.",
+      "generic": "No se pudo iniciar la sesión. Inténtalo más tarde o contacta con soporte.",
+      "stationDidNotStart": "La estación de carga no inició la sesión. Inténtalo más tarde."
+    }
   },
   "transactionStop": {
     "initializing": "Inicializando Detener Transacción",

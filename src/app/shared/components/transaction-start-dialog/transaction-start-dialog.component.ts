@@ -10,6 +10,7 @@ import { WebsocketService } from '../../../core/services/websocket.service';
 import { SimpleTranslationService } from '../../../core/services';
 import { WsCommand, WsResponse, ResponseStatus, ResponseStage, ConnectionState } from '../../../core/models';
 import { APP_CONSTANTS } from '../../../core/constants/app.constants';
+import { startRefusal } from './start-refusal';
 
 export interface TransactionStartDialogData {
   chargePointId: string;
@@ -23,6 +24,7 @@ interface TransactionStartState {
   progress: number;
   info: string;
   errorMessage?: string;
+  paymentAction?: boolean;
   transactionId?: number;
 }
 
@@ -231,11 +233,13 @@ export class TransactionStartDialogComponent implements OnInit, OnDestroy {
 
   private handleErrorMessage(message: WsResponse): void {
     this.clearWaitingTimeout();
+    const refusal = startRefusal(message.info);
     this.state.set({
       status: 'error',
       progress: 0,
       info: '',
-      errorMessage: this.translationService.getReactive('transactionStart.errorOccurred')
+      errorMessage: this.translationService.getReactive(refusal.key),
+      paymentAction: refusal.paymentAction
     });
   }
 
@@ -315,6 +319,11 @@ export class TransactionStartDialogComponent implements OnInit, OnDestroy {
       info: ''
     });
     this.startTransaction();
+  }
+
+  protected openPaymentMethods(): void {
+    this.dialogRef.close({ success: false });
+    this.router.navigate(['/profile/payment']);
   }
 
   protected close(): void {

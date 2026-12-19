@@ -542,7 +542,19 @@
     "waitingForResponse": "Waiting for response from charging station...",
     "redirecting": "Redirecting to active session...",
     "connectionLost": "Connection lost. Trying to reconnect...",
-    "timeout": "The charging station is not responding. Please check your connection and try again."
+    "timeout": "The charging station is not responding. Please check your connection and try again.",
+    "paymentMethods": "Payment methods",
+    "reasons": {
+      "noCard": "No usable payment card. Add a new card or contact support.",
+      "cardFailed": "The selected card failed on a previous payment. Choose another card.",
+      "cardExpiring": "The selected card expires within a month. Add a new card.",
+      "cardNotFound": "The selected card was not found. Choose another card.",
+      "unpaidSession": "Your previous session could not be paid. Update your payment method.",
+      "paymentPending": "Payment for your previous session is still being processed. Try again in a minute.",
+      "stationUnavailable": "The charging station is unavailable or did not accept the command. Try again later.",
+      "generic": "The session could not be started. Try again later or contact support.",
+      "stationDidNotStart": "The charging station did not start the session. Try again later."
+    }
   },
   "transactionStop": {
     "initializing": "Initializing Stop Transaction",

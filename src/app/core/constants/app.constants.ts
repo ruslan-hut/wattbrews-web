@@ -38,7 +38,7 @@ export const APP_CONSTANTS = {
     RECONNECT_MAX_DELAY: 30000, // 30 seconds
     MESSAGE_HISTORY_LIMIT: 100, // For test page
     // Abort waiting for a transaction-start response after this period of silence
-    TRANSACTION_START_TIMEOUT: 15000, // 15 seconds
+    TRANSACTION_START_TIMEOUT: 30000, // evsys-back may settle a debt for up to ~25 s before starting
   },
   VALIDATION: {
     PASSWORD_MIN_LENGTH: 8,

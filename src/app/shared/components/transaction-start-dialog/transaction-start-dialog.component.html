@@ -53,6 +53,13 @@
 
     <mat-dialog-actions align="end">
       @if (state().status === 'error') {
+        @if (state().paymentAction) {
+          <button mat-button (click)="openPaymentMethods()">
+            <mat-icon>credit_card</mat-icon>
+            {{ translationService.getReactive('transactionStart.paymentMethods') }}
+          </button>
+        }
+
         <button 
           mat-button 
           (click)="retry()">

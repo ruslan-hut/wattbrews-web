@@ -19,6 +19,8 @@ import {
 
 describe('TransactionStartDialogComponent', () => {
   let ws: { sendCommand: jasmine.Spy; messages$: Subject<WsResponse>; connectionState: unknown };
+  let dialogRef: { close: jasmine.Spy };
+  let router: { navigate: jasmine.Spy };
 
   const create = async (data: TransactionStartDialogData) => {
     ws = {
@@ -26,6 +28,8 @@ describe('TransactionStartDialogComponent', () => {
       messages$: new Subject<WsResponse>(),
       connectionState: signal(ConnectionState.Connected),
     };
+    dialogRef = { close: jasmine.createSpy('close') };
+    router = { navigate: jasmine.createSpy('navigate').and.resolveTo(true) };
     TestBed.configureTestingModule({
       providers: [
         { provide: WebsocketService, useValue: ws },
@@ -37,8 +41,8 @@ describe('TransactionStartDialogComponent', () => {
             getReactive: (k: string) => k,
           },
         },
-        { provide: MatDialogRef, useValue: { close: () => undefined } },
-        { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+        { provide: MatDialogRef, useValue: dialogRef },
+        { provide: Router, useValue: router },
         { provide: MAT_DIALOG_DATA, useValue: data },
       ],
     });
@@ -83,6 +87,82 @@ describe('TransactionStartDialogComponent', () => {
       id: -1,
     });
     expect(c.state().status).toBe('error');
+    c.ngOnDestroy();
+  });
+
+  const refuse = (info: string | undefined) =>
+    ws.messages$.next({
+      status: ResponseStatus.Error,
+      stage: ResponseStage.Start,
+      info,
+      id: -1,
+    } as WsResponse);
+
+  const refusals: [string, string, boolean][] = [
+    ['No usable payment card. Add a new card or contact support.', 'noCard', true],
+    ['The selected card failed on a previous payment. Choose another card.', 'cardFailed', true],
+    ['The selected card expires within a month. Add a new card.', 'cardExpiring', true],
+    ['The selected card was not found. Choose another card.', 'cardNotFound', false],
+    ['Your previous session could not be paid. Update your payment method.', 'unpaidSession', true],
+    [
+      'Payment for your previous session is still being processed. Try again in a minute.',
+      'paymentPending',
+      false,
+    ],
+    [
+      'The charging station is unavailable or did not accept the command. Try again later.',
+      'stationUnavailable',
+      false,
+    ],
+    ['The session could not be started. Try again later or contact support.', 'generic', false],
+    ['timeout', 'stationDidNotStart', false],
+  ];
+
+  refusals.forEach(([info, reason, paymentAction]) => {
+    it(`shows the reason for "${info}"`, async () => {
+      const c = await create({ chargePointId: 'CP1', connectorId: 1, stationTitle: 'S' });
+      refuse(info);
+      expect(c.state().status).toBe('error');
+      expect(c.state().errorMessage).toBe(`transactionStart.reasons.${reason}`);
+      expect(!!c.state().paymentAction).toBe(paymentAction);
+      c.ngOnDestroy();
+    });
+  });
+
+  [
+    ['an unknown', 'something else'],
+    ['an empty', ''],
+    ['a missing', undefined],
+  ].forEach(([label, info]) => {
+    it(`falls back to the general error on ${label} info`, async () => {
+      const c = await create({ chargePointId: 'CP1', connectorId: 1, stationTitle: 'S' });
+      refuse(info);
+      expect(c.state().status).toBe('error');
+      expect(c.state().errorMessage).toBe('transactionStart.errorOccurred');
+      expect(c.state().paymentAction).toBeFalse();
+      c.ngOnDestroy();
+    });
+  });
+
+  it('opens payment methods and closes the dialog', async () => {
+    const c = await create({ chargePointId: 'CP1', connectorId: 1, stationTitle: 'S' });
+    refuse('No usable payment card. Add a new card or contact support.');
+    (c as unknown as { openPaymentMethods(): void }).openPaymentMethods();
+    expect(dialogRef.close).toHaveBeenCalledWith({ success: false });
+    expect(router.navigate).toHaveBeenCalledWith(['/profile/payment']);
+    c.ngOnDestroy();
+  });
+
+  it('shows success with the transaction id', async () => {
+    const c = await create({ chargePointId: 'CP1', connectorId: 1, stationTitle: 'S' });
+    ws.messages$.next({
+      status: ResponseStatus.Success,
+      stage: ResponseStage.Start,
+      id: 42,
+    } as WsResponse);
+    expect(c.state().status).toBe('success');
+    expect(c.state().transactionId).toBe(42);
+    expect(c.state().errorMessage).toBeUndefined();
     c.ngOnDestroy();
   });
 });
