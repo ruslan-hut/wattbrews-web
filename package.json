@@ -53,12 +53,6 @@
     "tslib": "^2.3.0",
     "zone.js": "^0.16.0"
   },
-  "overrides": {
-    "karma": {
-      "glob": "^10.4.5",
-      "rimraf": "^5.0.10"
-    }
-  },
   "devDependencies": {
     "@angular-eslint/schematics": "^21.1.0",
     "@angular/build": "^21.1.0",
