@@ -91,16 +91,17 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
     this._stationDetail()?.connectors.filter(c => ConnectorUtils.isAvailable(c.status)) || []
   );
   
-  readonly canStartCharge = computed(() => {
+  // No card is not a reason: the backend decides by plan whether one is needed.
+  readonly startBlockReason = computed<string | null>(() => {
     const connector = this.selectedConnector();
     const method = this.selectedPaymentMethod();
-    return (
-      connector !== null &&
-      method !== null &&
-      this.isPaymentMethodUsable(method) &&
-      ConnectorUtils.isAvailable(connector.status)
-    );
+    if (!connector) return 'chargeInitiation.selectConnectorToStart';
+    if (!ConnectorUtils.isAvailable(connector.status)) return 'chargeInitiation.connectorUnavailable';
+    if (method && !this.isPaymentMethodUsable(method)) return 'chargeInitiation.paymentMethodFailed';
+    return null;
   });
+
+  readonly canStartCharge = computed(() => this.startBlockReason() === null);
 
   isPaymentMethodUsable(method: UserPaymentMethod): boolean {
     return (method.fail_count ?? 0) <= 0;
@@ -331,20 +332,9 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
   }
 
   startCharge() {
-    if (!this.canStartCharge()) {
-      const method = this.selectedPaymentMethod();
-      if (!this.selectedConnector()) {
-        this.notificationService.warning(this.translationService.get('chargeInitiation.selectConnectorToStart'));
-      } else if (!method) {
-        const key = this.hasUsablePaymentMethod()
-          ? 'chargeInitiation.selectPaymentMethodToStart'
-          : 'chargeInitiation.noUsablePaymentMethod';
-        this.notificationService.warning(this.translationService.get(key));
-      } else if (!this.isPaymentMethodUsable(method)) {
-        this.notificationService.warning(this.translationService.get('chargeInitiation.paymentMethodFailed'));
-      } else {
-        this.notificationService.warning(this.translationService.get('chargeInitiation.selectConnectorToStart'));
-      }
+    const blockReason = this.startBlockReason();
+    if (blockReason) {
+      this.notificationService.warning(this.translationService.get(blockReason));
       return;
     }
 
@@ -352,7 +342,7 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
     const paymentMethod = this.selectedPaymentMethod();
     const station = this.stationDetail();
 
-    if (!connector || !paymentMethod || !station) {
+    if (!connector || !station) {
       this.notificationService.error('Missing required information');
       return;
     }
@@ -363,7 +353,7 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
         chargePointId: station.charge_point_id,
         connectorId: connector.connector_id,
         stationTitle: station.title,
-        paymentMethodId: paymentMethod.identifier
+        paymentMethodId: paymentMethod?.identifier
       },
       disableClose: true, // Prevent closing by clicking outside
       width: '500px',

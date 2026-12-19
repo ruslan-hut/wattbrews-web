@@ -98,9 +98,9 @@
           {{ translationService.getReactive('chargeInitiation.startCharge') }}
         </button>
         
-        @if (!canStartCharge()) {
+        @if (startBlockReason(); as reason) {
           <div class="start-charge-info">
-            <p>{{ translationService.getReactive('chargeInitiation.selectConnectorToStart') }}</p>
+            <p>{{ translationService.getReactive(reason) }}</p>
           </div>
         }
       </div>

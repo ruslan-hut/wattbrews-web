@@ -9,7 +9,7 @@ export interface ChargingSession {
   energyDelivered: number; // kWh
   cost: number;
   currency: string;
-  paymentMethodId: string;
+  paymentMethodId?: string;
   paymentStatus: PaymentStatus;
   location: {
     stationName: string;

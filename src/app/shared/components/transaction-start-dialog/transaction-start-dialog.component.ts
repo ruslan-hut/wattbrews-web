@@ -15,7 +15,7 @@ export interface TransactionStartDialogData {
   chargePointId: string;
   connectorId: number;
   stationTitle: string;
-  paymentMethodId: string;
+  paymentMethodId?: string;
 }
 
 interface TransactionStartState {
@@ -117,10 +117,11 @@ export class TransactionStartDialogComponent implements OnInit, OnDestroy {
       this.subscribeToMessages();
 
       // Send StartTransaction command
+      const { chargePointId, connectorId, paymentMethodId } = this.data();
       await this.wsService.sendCommand(WsCommand.StartTransaction, {
-        charge_point_id: this.data().chargePointId,
-        connector_id: this.data().connectorId,
-        payment_method_id: this.data().paymentMethodId
+        charge_point_id: chargePointId,
+        connector_id: connectorId,
+        ...(paymentMethodId ? { payment_method_id: paymentMethodId } : {})
       });
 
       // Update state to waiting
