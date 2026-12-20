@@ -1,21 +1,19 @@
 <div class="station-detail-container">
   <!-- Header -->
   @if (!translationsLoading()) {
-    <div class="page-header">
-      <button mat-icon-button (click)="goBack()" class="back-button">
+    <header class="page-header">
+      <button
+        mat-icon-button
+        class="back-button"
+        [attr.aria-label]="translationService.getReactive('common.back')"
+        (click)="goBack()">
         <mat-icon>arrow_back</mat-icon>
       </button>
-      <div class="header-content">
-        <h1 class='page-title'>
-          {{ translationService.getReactive('stationDetail.title') }}
-          <span
-            class="realtime-indicator"
-            [class.active]="realtimeActive()"
-            aria-hidden="true"
-          ></span>
-        </h1>
-      </div>
-    </div>
+      <h1 class="page-title">
+        {{ translationService.getReactive('stationDetail.title') }}
+        <span class="realtime-indicator" [class.active]="realtimeActive()" aria-hidden="true"></span>
+      </h1>
+    </header>
   }
 
   <!-- Loading State -->
@@ -44,80 +42,62 @@
   <!-- Station Details -->
   @if (stationDetail() && !loading() && !error() && !translationsLoading() && !initializing()) {
     <div class="station-details">
-    <!-- Station Name -->
-    <div class="station-name-header">
-      <mat-icon [class]="getStatusIconClass()">{{ getStatusIcon() }}</mat-icon>
-      <span class="station-name">{{ stationDetail()!.title || stationDetail()!.charge_point_id }}</span>
-    </div>
-
-    <!-- Status Information with Map -->
-    <mat-expansion-panel class="status-panel">
-      <mat-expansion-panel-header>
-        <mat-panel-title>
-          {{ translationService.getReactive('stationDetail.statusInformation') }}
-        </mat-panel-title>
-        <mat-panel-description>
-          <mat-chip [class]="getStatusChipClass(stationDetail()!.status)" class="header-chip">
-            {{ stationDetail()!.status }}
-          </mat-chip>
-          <mat-chip [class]="stationDetail()!.is_online ? 'online' : 'offline'" class="header-chip">
+      <section class="station-head">
+        <h2 class="station-name">{{ stationDetail()!.title || stationDetail()!.charge_point_id }}</h2>
+        @if (stationDetail()!.address) {
+          <p class="station-address">{{ stationDetail()!.address }}</p>
+        }
+        <p class="station-state">
+          <span [class]="'dot ' + (stationDetail()!.is_online ? 'tone-ok' : 'tone-bad')">
             {{ stationDetail()!.is_online ? translationService.getReactive('stationDetail.status.online') : translationService.getReactive('stationDetail.status.offline') }}
-          </mat-chip>
-        </mat-panel-description>
-      </mat-expansion-panel-header>
+          </span>
+          @if (!stationDetail()!.is_enabled) {
+            <span class="dot tone-bad">{{ translationService.getReactive('stationDetail.status.disabled') }}</span>
+          }
+        </p>
+      </section>
 
-      <div class="status-map-container">
-        <!-- Status Grid -->
-        <div class="status-content">
-          <div class="status-grid">
-            <div class="status-item">
-              <mat-chip [class]="getStatusChipClass(stationDetail()!.status)">
-                {{ stationDetail()!.status }}
-              </mat-chip>
-              <span class="status-label">{{ translationService.getReactive('stationDetail.labels.currentStatus') }}</span>
+      <mat-expansion-panel class="status-panel">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            {{ translationService.getReactive('stationDetail.statusInformation') }}
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <div class="status-map-container">
+          <dl class="facts">
+            <div class="fact">
+              <dt>{{ translationService.getReactive('stationDetail.labels.currentStatus') }}</dt>
+              <dd>{{ stationDetail()!.status }}</dd>
             </div>
-
-            <div class="status-item">
-              <mat-chip [class]="getErrorChipClass(stationDetail()!.error_code)">
-                {{ stationDetail()!.error_code }}
-              </mat-chip>
-              <span class="status-label">{{ translationService.getReactive('stationDetail.labels.errorCode') }}</span>
+            <div class="fact">
+              <dt>{{ translationService.getReactive('stationDetail.labels.errorCode') }}</dt>
+              <dd [class]="stationDetail()!.error_code === 'NoError' ? '' : 'tone-bad'">{{ stationDetail()!.error_code }}</dd>
             </div>
-
-            <div class="status-item">
-              <mat-chip [class]="stationDetail()!.is_online ? 'online' : 'offline'">
+            <div class="fact">
+              <dt>{{ translationService.getReactive('stationDetail.labels.connection') }}</dt>
+              <dd [class]="stationDetail()!.is_online ? '' : 'tone-bad'">
                 {{ stationDetail()!.is_online ? translationService.getReactive('stationDetail.status.online') : translationService.getReactive('stationDetail.status.offline') }}
-              </mat-chip>
-              <span class="status-label">{{ translationService.getReactive('stationDetail.labels.connection') }}</span>
+              </dd>
             </div>
-
-            <div class="status-item">
-              <mat-chip [class]="stationDetail()!.is_enabled ? 'enabled' : 'disabled'">
+            <div class="fact">
+              <dt>{{ translationService.getReactive('stationDetail.labels.availability') }}</dt>
+              <dd [class]="stationDetail()!.is_enabled ? '' : 'tone-bad'">
                 {{ stationDetail()!.is_enabled ? translationService.getReactive('stationDetail.status.enabled') : translationService.getReactive('stationDetail.status.disabled') }}
-              </mat-chip>
-              <span class="status-label">{{ translationService.getReactive('stationDetail.labels.availability') }}</span>
+              </dd>
             </div>
-          </div>
-
-          @if (stationDetail()!.info) {
-            <div class="status-info">
-              <p><strong>{{ translationService.getReactive('stationDetail.labels.info') }}</strong> {{ stationDetail()!.info }}</p>
+            @if (stationDetail()!.info) {
+              <div class="fact">
+                <dt>{{ translationService.getReactive('stationDetail.labels.info') }}</dt>
+                <dd>{{ stationDetail()!.info }}</dd>
+              </div>
+            }
+            <div class="fact">
+              <dt>{{ translationService.getReactive('stationDetail.labels.statusUpdated') }}</dt>
+              <dd>{{ getTimeAgo(stationDetail()!.event_time) }}</dd>
             </div>
-          }
+          </dl>
 
-          <div class="status-updated">
-            <p><strong>{{ translationService.getReactive('stationDetail.labels.statusUpdated') }}</strong> {{ getTimeAgo(stationDetail()!.event_time) }}</p>
-          </div>
-        </div>
-
-        <!-- Map and Address Section -->
-        <div class="map-address-section">
-          @if (stationDetail()!.address) {
-            <div class="address-info">
-              <mat-icon>location_on</mat-icon>
-              <span>{{ stationDetail()!.address }}</span>
-            </div>
-          }
           @if (stationDetail()!.location && stationDetail()!.location.latitude && stationDetail()!.location.longitude) {
             <div class="map-container">
               <app-small-map
@@ -130,79 +110,49 @@
             </div>
           }
         </div>
-      </div>
-    </mat-expansion-panel>
+      </mat-expansion-panel>
 
-    <!-- Connectors -->
-    <div class="connectors-section">
-      <div class="connectors-content">
-        <div class="connectors-grid">
+      <section>
+        <h3 class="block-heading">{{ translationService.getReactive('stations.connectors') }}</h3>
+        <ul class="connector-list">
           @for (connector of stationDetail()!.connectors | sortByConnectorId; track connector.connector_id) {
-            <div 
-              class="connector-item"
-              [class.available]="isAvailable(connector.status)"
-              [class.occupied]="connector.status === 'Occupied'"
-              [class.out-of-order]="connector.status === 'OutOfOrder'"
+            <li
+              class="connector-row"
+              [class.free]="isAvailable(connector.status)"
               [class.updated]="isConnectorUpdated(connector.connector_id)">
-              
-              <div class="connector-header">
-                <h4>{{ translationService.getReactive('stationDetail.labels.connector') }} {{ (connector.connector_id_name || connector.connector_id) }}</h4>
-                <div class="connector-status-actions">
-                  @if (connector.current_transaction_id > 0) {
-                    <button 
-                      mat-button 
-                      class="transaction-id-button"
-                      (click)="openTransactionDetails(connector.current_transaction_id, $event)"
-                      [matTooltip]="translationService.getReactive('stationDetail.tooltips.viewTransaction')"
-                    >
-                      <mat-icon>receipt</mat-icon>
-                      #{{ connector.current_transaction_id }}
-                    </button>
-                  }
-                  <mat-chip [class]="getConnectorStatusClass(connector.status)">
-                    {{ connector.status }}
-                  </mat-chip>
-                </div>
-              </div>
-            
-            <div class="connector-details">
-              <div class="connector-info">
-                <span class="connector-label">{{ translationService.getReactive('stationDetail.labels.type') }}</span>
-                <span class="connector-value">{{ connector.type }}</span>
-              </div>
-
-              <div class="connector-info">
-                <span class="connector-label">{{ translationService.getReactive('stationDetail.labels.power') }}</span>
-                <span class="connector-value">{{ connector.power }} kW</span>
-              </div>
-            </div>
-
-              @if (connector.info) {
-                <div class="connector-status-info">
-                  <p><strong>{{ translationService.getReactive('stationDetail.labels.info') }}</strong> {{ connector.info }}</p>
-                </div>
-              }
-            </div>
+              <span class="connector-number">{{ connector.connector_id_name || connector.connector_id }}</span>
+              <span class="connector-main">
+                <span class="connector-spec">{{ connector.type }}, {{ connector.power }} kW</span>
+                @if (connector.info) {
+                  <span class="connector-note">{{ connector.info }}</span>
+                }
+              </span>
+              <span class="connector-side">
+                <span [class]="'dot status-' + statusCategory(connector.status)">
+                  {{ translationService.getReactive('common.connectorStatus.' + statusCategory(connector.status)) }}
+                </span>
+                @if (connector.current_transaction_id > 0) {
+                  <button
+                    mat-button
+                    class="transaction-link"
+                    [attr.aria-label]="translationService.getReactive('stationDetail.tooltips.viewTransaction')"
+                    (click)="openTransactionDetails(connector.current_transaction_id, $event)">
+                    #{{ connector.current_transaction_id }}
+                  </button>
+                }
+              </span>
+            </li>
           }
+        </ul>
+      </section>
+
+      @if (hasAvailableConnectors()) {
+        <div class="action-bar">
+          <button mat-flat-button class="start-button" (click)="startCharge()">
+            {{ translationService.getReactive('stationDetail.actions.startCharge') }}
+          </button>
         </div>
-        
-        <!-- Start Charge Button -->
-        @if (hasAvailableConnectors()) {
-          <div class="start-charge-section">
-            <button 
-              mat-button 
-              color="primary" 
-              class="start-charge-button"
-              (click)="startCharge()">
-              <mat-icon>play_arrow</mat-icon>
-              {{ translationService.getReactive('stationDetail.actions.startCharge') }}
-            </button>
-            <p class="start-charge-info">{{ translationService.getReactive('stationDetail.actions.startChargeInfo') }}</p>
-          </div>
-        }
-      </div>
-    </div>
+      }
     </div>
   }
 </div>
-

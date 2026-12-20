@@ -36,10 +36,11 @@
           </div>
         }
 
-        <!-- Status Message -->
-        <div class="status-message" [class]="getMessageClass()">
-          <p>{{ getStatusMessage() }}</p>
-        </div>
+        @if (getStatusMessage(); as message) {
+          <div class="status-message" [class]="getMessageClass()">
+            <p>{{ message }}</p>
+          </div>
+        }
 
         <!-- Error Details -->
         @if (state().status === 'error' && state().errorMessage) {
@@ -53,25 +54,22 @@
 
     <mat-dialog-actions align="end">
       @if (state().status === 'error') {
-        @if (state().paymentAction) {
-          <button mat-button (click)="openPaymentMethods()">
-            <mat-icon>credit_card</mat-icon>
-            {{ translationService.getReactive('transactionStart.paymentMethods') }}
-          </button>
-        }
-
-        <button 
-          mat-button 
-          (click)="retry()">
-          <mat-icon>refresh</mat-icon>
-          {{ translationService.getReactive('common.buttons.retry') }}
-        </button>
-        
-        <button 
-          mat-button 
-          (click)="close()">
+        <button mat-button (click)="close()">
           {{ translationService.getReactive('common.close') }}
         </button>
+
+        @if (state().paymentAction) {
+          <button mat-stroked-button (click)="retry()">
+            {{ translationService.getReactive('common.buttons.retry') }}
+          </button>
+          <button mat-flat-button class="primary-action" (click)="openPaymentMethods()">
+            {{ translationService.getReactive('transactionStart.paymentMethods') }}
+          </button>
+        } @else {
+          <button mat-flat-button class="primary-action" (click)="retry()">
+            {{ translationService.getReactive('common.buttons.retry') }}
+          </button>
+        }
       }
     </mat-dialog-actions>
   }

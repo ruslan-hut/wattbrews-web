@@ -4,8 +4,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterModule, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,7 +20,7 @@ import { TransactionPreviewComponent } from '../../shared/components/transaction
 import { DateUtils } from '../../shared/utils/date.utils';
 import { SimpleTranslationService } from '../../core/services/simple-translation.service';
 import { ConnectorUtils } from '../../shared/utils/connector.utils';
-import { SortByConnectorIdPipe } from '../../shared/pipes';
+import { ConnectorStripComponent } from '../../shared/components/connector-strip/connector-strip.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -31,10 +29,8 @@ import { SortByConnectorIdPipe } from '../../shared/pipes';
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
-    MatChipsModule,
-    MatTooltipModule,
     RouterModule,
-    SortByConnectorIdPipe
+    ConnectorStripComponent,
 ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -182,46 +178,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return chargePoint.connectors.filter(conn => ConnectorUtils.isAvailable(conn.status)).length;
   }
 
-  protected isAvailable(status: string): boolean {
-    return ConnectorUtils.isAvailable(status);
-  }
-
-  protected getConnectorStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'available':
-        return 'available';
-      case 'occupied':
-      case 'charging':
-        return 'occupied';
-      case 'out_of_order':
-      case 'faulted':
-        return 'out_of_order';
-      case 'reserved':
-        return 'reserved';
-      default:
-        return 'unknown';
-    }
-  }
-
-  protected getConnectorTypeIcon(type: string): string {
-    switch (type.toLowerCase()) {
-      case 'type1':
-      case 'type_1':
-        return 'electrical_services';
-      case 'type2':
-      case 'type_2':
-        return 'power';
-      case 'ccs':
-        return 'battery_charging_full';
-      case 'chademo':
-        return 'battery_charging_full';
-      case 'tesla':
-        return 'electric_car';
-      default:
-        return 'power';
-    }
-  }
-  
   protected refreshChargePoints(): void {
     this.chargePointService.clearError();
     this.loadChargePoints();
@@ -265,17 +221,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
            this.getAvailableConnectors(chargePoint) > 0;
   }
 
-  protected getStartChargeTooltip(chargePoint: ChargePoint): string {
-    if (!chargePoint.is_online) {
-      return this.translationService.get('dashboard.tooltips.stationOffline');
-    }
-    if (!chargePoint.is_enabled) {
-      return this.translationService.get('dashboard.tooltips.stationDisabled');
-    }
-    if (this.getAvailableConnectors(chargePoint) === 0) {
-      return this.translationService.get('dashboard.tooltips.noAvailableConnectors');
-    }
-    return this.translationService.get('dashboard.tooltips.startCharging');
+  protected blockReasonKey(chargePoint: ChargePoint): string {
+    if (!chargePoint.is_online) return 'dashboard.tooltips.stationOffline';
+    if (!chargePoint.is_enabled) return 'dashboard.tooltips.stationDisabled';
+    return 'dashboard.tooltips.noAvailableConnectors';
   }
 
   protected startCharge(stationId: string): void {
@@ -400,21 +349,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.userInfoService.getAccessLevel() >= 5;
   }
 
-  protected getViewDetailsTooltip(chargePoint: ChargePoint): string {
-    if (!this.hasViewDetailsAccess()) {
-      return this.translationService.get('stations.tooltips.accessRequired');
-    }
-    return this.translationService.get('stations.tooltips.viewDetails');
-  }
-
   protected viewStationDetails(stationId: string): void {
     this.router.navigate(['/stations', stationId]);
-  }
-
-  protected onCardClick(stationId: string): void {
-    if (this.hasViewDetailsAccess()) {
-      this.viewStationDetails(stationId);
-    }
   }
 
   private loadUserInfo(): void {

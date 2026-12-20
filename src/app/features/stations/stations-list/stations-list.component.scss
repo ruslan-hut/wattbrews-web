@@ -127,166 +127,88 @@
 
 .stations-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--energy-space-lg);
   margin-bottom: var(--energy-space-2xl);
 }
 
-.station-card {
-  transition: all var(--transition-base);
-  border-radius: var(--energy-radius-xl);
-  overflow: hidden;
-  background-color: var(--energy-surface);
+// A station is information, not a control: no shadow, no hover, no pointer.
+// The only action on it is the outlined button in the footer.
+.station {
+  display: flex;
+  flex-direction: column;
+  gap: var(--energy-space-md);
+  padding: var(--energy-space-lg);
+  background: var(--energy-surface);
   border: 1px solid var(--energy-border);
-  box-shadow: var(--energy-shadow-sm);
-}
+  border-radius: var(--energy-radius-md);
+  transition: border-color var(--transition-base);
 
-.station-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--energy-shadow-lg);
-}
-
-.station-card.offline {
-  opacity: 0.7;
-  border-left: 4px solid var(--energy-error);
-}
-
-.station-card.disabled {
-  opacity: 0.5;
-  border-left: 4px solid var(--energy-warning);
-}
-
-.station-card.updated {
-  border-left-color: var(--energy-success);
-  box-shadow: 0 0 0 4px rgba(var(--energy-success-rgb), 0.15);
-  transition: box-shadow var(--transition-base), border-color var(--transition-base);
-}
-
-.station-status-icon {
-  background: none;
-  color: inherit;
+  &.updated {
+    border-color: var(--energy-primary);
+  }
 }
 
 .station-title {
+  margin: 0;
   font-family: var(--font-family-display), sans-serif;
   font-size: var(--font-size-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
-  margin-bottom: var(--energy-space-xs);
-  text-align: left;
   color: var(--energy-text-primary);
 }
 
 .station-address {
-  font-family: var(--font-family-body), sans-serif;
-  color: var(--energy-text-secondary);
+  margin: var(--energy-space-xs) 0 0;
   font-size: var(--font-size-sm);
-  text-align: left;
-  word-wrap: break-word;
-  word-break: break-word;
-  white-space: normal;
-  line-height: 1.4;
-  display: block;
-  width: 100%;
+  color: var(--energy-text-secondary);
 }
 
-.station-address {
-  text-align: left;
+.station.inactive .station-title {
+  color: var(--energy-text-secondary);
 }
 
-.station-info {
-  margin-bottom: var(--energy-space-md);
-}
-
-.info-row {
+.station-foot {
   display: flex;
   align-items: center;
-  gap: var(--energy-space-sm);
-  margin-bottom: var(--energy-space-sm);
-}
-
-.info-icon {
-  font-size: 1.1rem;
-  color: var(--energy-text-muted);
-}
-
-.info-text {
-  font-family: var(--font-family-body), sans-serif;
-  font-size: var(--font-size-sm);
-  color: var(--energy-text-primary);
-}
-
-.connectors-section h4 {
-  font-family: var(--font-family-body), sans-serif;
-  margin: 0 0 var(--energy-space-sm) 0;
-  font-size: var(--font-size-base);
-  font-weight: 500;
-  color: var(--energy-text-primary);
-}
-
-.connectors-list {
-  display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: var(--energy-space-sm);
+  margin-top: auto;
+  padding-top: var(--energy-space-sm);
 }
 
-.connector-chip {
-  font-family: var(--font-family-body), sans-serif;
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  --mdc-chip-container-shape-radius: var(--energy-radius-lg);
-  border-radius: var(--energy-radius-lg) !important;
+.charge-button {
+  border-radius: var(--energy-radius-full);
+  height: 40px;
+  padding: 0 var(--energy-space-lg);
+  font-weight: 600;
+  --mat-button-outlined-label-text-color: var(--energy-primary-dark);
+  --mat-button-outlined-outline-color: var(--energy-primary);
+  transition: background-color var(--transition-base), color var(--transition-base);
 
-  &::before {
-    border-radius: var(--energy-radius-lg) !important;
-    border: none !important;
+  // Touch screens have no hover, so the button is shown filled from the start.
+  @media (hover: none) {
+    background-color: var(--energy-primary);
+    --mat-button-outlined-label-text-color: white;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--energy-primary);
+      --mat-button-outlined-label-text-color: white;
+    }
   }
 }
 
-// Note: .mat-mdc-chip-action styles are in global styles.scss
-
-.connector-chip.available {
-  background-color: var(--energy-success-light);
-  color: var(--energy-success-dark);
-}
-
-.connector-chip.occupied {
-  background-color: var(--energy-warning-light);
-  color: var(--energy-warning-dark);
-}
-
-.connector-chip.out_of_order {
-  background-color: var(--energy-surface-variant);
+.station-reason {
+  font-size: var(--font-size-sm);
   color: var(--energy-text-muted);
 }
 
-.connector-chip.reserved {
-  background-color: var(--energy-info-light);
-  color: var(--energy-info-dark);
-}
-
-.chip-icon {
-  font-size: var(--font-size-base);
-  margin-right: var(--energy-space-xs);
-}
-
-.status-available {
-  color: var(--energy-success);
-}
-
-.status-unavailable {
-  color: var(--energy-error);
-}
-
-.status-unavailable-yellow {
-  color: var(--energy-warning);
-}
-
-.status-offline {
-  color: var(--energy-text-muted);
+.details-button {
+  border-radius: var(--energy-radius-full);
+  --mat-button-text-label-text-color: var(--energy-text-secondary);
 }
 
 .empty-state {
@@ -315,26 +237,6 @@
 .empty-state p {
   margin: 0;
   color: var(--energy-text-secondary);
-}
-
-.station-card-actions {
-  margin-top: var(--energy-space-md);
-  padding-top: var(--energy-space-md);
-  border-top: 1px solid var(--energy-border);
-  justify-content: space-between;
-  align-items: center;
-}
-
-.station-card-actions button {
-  margin: 0 var(--energy-space-xs);
-}
-
-.station-card-actions button:first-child {
-  margin-left: 0;
-}
-
-.station-card-actions button:last-child {
-  margin-right: 0;
 }
 
 @media (max-width: 768px) {

@@ -153,6 +153,12 @@ mat-dialog-actions {
 
 mat-dialog-actions button {
   min-width: 80px;
+  border-radius: var(--energy-radius-full);
+}
+
+.primary-action {
+  --mat-button-filled-container-color: var(--energy-primary);
+  --mat-button-filled-label-text-color: white;
 }
 
 @media (max-width: 600px) {

@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { ChargeInitiationComponent } from './charge-initiation.component';
 import { ChargePointService } from '../../../core/services/chargepoint.service';
 import { UserInfoService } from '../../../core/services/user-info.service';
@@ -20,7 +20,8 @@ describe('ChargeInitiationComponent start rules', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   let notifications: jasmine.SpyObj<NotificationService>;
 
-  const connector = (status: string) => ({ connector_id: 1, status }) as Connector;
+  const connector = (status: string, connector_id = 1) => ({ connector_id, status }) as Connector;
+  let stationDetail$: Subject<StationDetail>;
   const card = (fail_count: number) =>
     ({ identifier: 'card-1234', fail_count, is_default: true }) as UserPaymentMethod;
 
@@ -40,6 +41,7 @@ describe('ChargeInitiationComponent start rules', () => {
   };
 
   beforeEach(() => {
+    stationDetail$ = new Subject<StationDetail>();
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as never);
     notifications = jasmine.createSpyObj<NotificationService>('NotificationService', [
@@ -49,11 +51,21 @@ describe('ChargeInitiationComponent start rules', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: ChargePointService, useValue: { loading: signal(false), error: signal(null) } },
+        {
+          provide: ChargePointService,
+          useValue: {
+            loading: signal(false),
+            error: signal(null),
+            getStationDetail: () => stationDetail$,
+          },
+        },
         { provide: UserInfoService, useValue: { getPaymentMethods: () => [] } },
         { provide: AuthService, useValue: { user$: of(null) } },
         { provide: NotificationService, useValue: notifications },
-        { provide: SimpleTranslationService, useValue: { get: (k: string) => k } },
+        {
+          provide: SimpleTranslationService,
+          useValue: { get: (k: string) => k, getReactive: (k: string) => k },
+        },
         { provide: ActivatedRoute, useValue: { params: of({}), snapshot: { params: {} } } },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
         { provide: Location, useValue: { back: () => undefined } },
@@ -83,7 +95,7 @@ describe('ChargeInitiationComponent start rules', () => {
 
   it('blocks start for the actual reason', () => {
     const cases: [Connector | null, UserPaymentMethod | null, string][] = [
-      [null, null, 'chargeInitiation.selectConnectorToStart'],
+      [null, null, 'chargeInitiation.noFreeConnector'],
       [connector('Charging'), null, 'chargeInitiation.connectorUnavailable'],
       [connector('Available'), card(2), 'chargeInitiation.paymentMethodFailed'],
     ];
@@ -94,5 +106,40 @@ describe('ChargeInitiationComponent start rules', () => {
       expect(notifications.warning).toHaveBeenCalledWith(reason);
     }
     expect(dialog.open).not.toHaveBeenCalled();
+  });
+
+  it('selects the only free connector for the user', () => {
+    component.loadStationDetail('CP1');
+    stationDetail$.next({
+      charge_point_id: 'CP1',
+      is_online: true,
+      connectors: [connector('Charging', 1), connector('Available', 2)],
+    } as unknown as StationDetail);
+
+    expect(component.selectedConnector()?.connector_id).toBe(2);
+    expect(component.canStartCharge()).toBeTrue();
+  });
+
+  it('asks to choose when several connectors are free', () => {
+    component.loadStationDetail('CP1');
+    stationDetail$.next({
+      charge_point_id: 'CP1',
+      is_online: true,
+      connectors: [connector('Available', 1), connector('Available', 2)],
+    } as unknown as StationDetail);
+
+    expect(component.selectedConnector()).toBeNull();
+    expect(component.startBlockReason()).toBe('chargeInitiation.chooseConnector');
+  });
+
+  it('names an offline station as the reason', () => {
+    component.loadStationDetail('CP1');
+    stationDetail$.next({
+      charge_point_id: 'CP1',
+      is_online: false,
+      connectors: [connector('Unavailable', 1)],
+    } as unknown as StationDetail);
+
+    expect(component.startBlockReason()).toBe('chargeInitiation.stationOffline');
   });
 });

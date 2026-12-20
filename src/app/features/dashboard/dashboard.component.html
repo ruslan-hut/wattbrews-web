@@ -43,38 +43,27 @@
           } @else {
             <div class="recent-charge-points-list">
               @for (cp of recentChargePoints(); track cp.charge_point_id) {
-                <div
-                  class="recent-charge-point-item"
-                  [class.clickable]="hasViewDetailsAccess()"
-                  (click)="onCardClick(cp.charge_point_id)">
-                  <div class="charge-point-status-indicator" [class.available]="isAvailable(cp.status)" [class.busy]="!isAvailable(cp.status)"></div>
-                  <div class="charge-point-info">
+                <div class="recent-charge-point-item" [class.inactive]="!canStartCharge(cp)">
+                  <div class="charge-point-head">
                     <h4 class="charge-point-title">{{ cp.title }}</h4>
-                    <p class="charge-point-address">{{ cp.address }}</p>
-                    <div class="connectors-section">
-                      <h5 class="connectors-title">{{ translationService.getReactive('dashboard.connectors') }}</h5>
-                      <div class="connectors-list">
-                        @for (connector of cp.connectors | sortByConnectorId; track connector.connector_id) {
-                          <mat-chip
-                            [class]="getConnectorStatusClass(connector.status)"
-                            class="connector-chip">
-                            <mat-icon class="chip-icon">{{ getConnectorTypeIcon(connector.type) }}</mat-icon>
-                            {{ (connector.connector_id_name || connector.connector_id) }} - {{ connector.type }} - {{ connector.power }}kW
-                          </mat-chip>
-                        }
-                      </div>
-                    </div>
+                    @if (cp.address) {
+                      <p class="charge-point-address">{{ cp.address }}</p>
+                    }
                   </div>
-                  <div class="charge-point-actions">
-                    <button
-                      mat-mini-fab
-                      color="secondary"
-                      [disabled]="!canStartCharge(cp)"
-                      [matTooltip]="getStartChargeTooltip(cp)"
-                      (click)="startCharge(cp.charge_point_id); $event.stopPropagation()"
-                      class="action-button start-charge-button">
-                      <mat-icon>play_arrow</mat-icon>
-                    </button>
+                  <app-connector-strip [connectors]="cp.connectors" />
+                  <div class="charge-point-foot">
+                    @if (canStartCharge(cp)) {
+                      <button mat-stroked-button class="charge-button" (click)="startCharge(cp.charge_point_id)">
+                        {{ translationService.getReactive('stations.chargeHere') }}
+                      </button>
+                    } @else {
+                      <span class="charge-point-reason">{{ translationService.getReactive(blockReasonKey(cp)) }}</span>
+                    }
+                    @if (hasViewDetailsAccess()) {
+                      <button mat-button class="details-button" (click)="viewStationDetails(cp.charge_point_id)">
+                        {{ translationService.getReactive('stations.viewDetails') }}
+                      </button>
+                    }
                   </div>
                 </div>
               } @empty {
@@ -87,12 +76,15 @@
                 </div>
               }
             </div>
-
-            <button mat-button color="primary" routerLink="/stations" class="view-all-button">
-              {{ translationService.getReactive('dashboard.viewAllChargePoints') }}
-            </button>
           }
         </mat-card-content>
+        @if (!transactionService.loading() && !transactionService.error()) {
+          <mat-card-actions class="card-footer">
+            <a mat-button routerLink="/stations" class="view-all-button">
+              {{ translationService.getReactive('dashboard.viewAllChargePoints') }}
+            </a>
+          </mat-card-actions>
+        }
       </mat-card>
 
       <!-- Active Transactions or Recent Transactions -->
@@ -202,11 +194,11 @@
               }
             </div>
           }
-
-          @if (!transactionService.loading() && !transactionService.error()) {
-            <button
+        </mat-card-content>
+        @if (!transactionService.loading() && !transactionService.error()) {
+          <mat-card-actions class="card-footer">
+            <a
               mat-button
-              color="primary"
               [routerLink]="hasActiveTransactions() ? '/sessions/active' : '/sessions/history'"
               class="view-all-button">
               @if (hasActiveTransactions()) {
@@ -214,9 +206,9 @@
               } @else {
                 {{ translationService.getReactive('dashboard.viewAllTransactions') }}
               }
-            </button>
-          }
-        </mat-card-content>
+            </a>
+          </mat-card-actions>
+        }
       </mat-card>
     </div>
 

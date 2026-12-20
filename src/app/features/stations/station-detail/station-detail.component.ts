@@ -2,13 +2,9 @@ import { Component, OnInit, OnDestroy, signal, inject, effect, DestroyRef, Chang
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDialog } from '@angular/material/dialog';
 import { ChargePointService } from '../../../core/services';
@@ -28,13 +24,9 @@ import { SortByConnectorIdPipe } from '../../../shared';
 @Component({
   selector: 'app-station-detail',
   imports: [
-    MatCardModule,
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
-    MatChipsModule,
-    MatDividerModule,
-    MatTooltipModule,
     MatExpansionModule,
     LoadingSpinnerComponent,
     ErrorMessageComponent,
@@ -225,48 +217,6 @@ export class StationDetailComponent implements OnInit, OnDestroy {
     this.location.back();
   }
 
-  getStatusIcon(): string {
-    const station = this.stationDetail();
-    if (!station) return 'help';
-    if (!station.is_online) return 'wifi_off';
-    const availableConnectors = station.connectors.filter(c => ConnectorUtils.isAvailable(c.status)).length;
-    return availableConnectors > 0 ? 'check_circle' : 'warning';
-  }
-
-  getStatusIconClass(): string {
-    const station = this.stationDetail();
-    if (!station) return '';
-    if (!station.is_online) return 'status-offline';
-    const availableConnectors = station.connectors.filter(c => ConnectorUtils.isAvailable(c.status)).length;
-    return availableConnectors > 0 ? 'status-available' : 'status-unavailable-yellow';
-  }
-
-  getStatusChipClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'available': return 'available';
-      case 'occupied': return 'occupied';
-      case 'outoforder': return 'out-of-order';
-      case 'out_of_order': return 'out-of-order';
-      case 'reserved': return 'reserved';
-      default: return 'out-of-order';
-    }
-  }
-
-  getErrorChipClass(errorCode: string): string {
-    return errorCode === 'NoError' ? 'no-error' : 'error';
-  }
-
-  getConnectorStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'available': return 'available';
-      case 'occupied': return 'occupied';
-      case 'outoforder': return 'out-of-order';
-      case 'out_of_order': return 'out-of-order';
-      case 'reserved': return 'reserved';
-      default: return 'out-of-order';
-    }
-  }
-
   formatDateTime(dateString: string): string {
     if (!dateString) return 'N/A';
     return DateUtils.formatDateTime(dateString) || 'N/A';
@@ -281,6 +231,10 @@ export class StationDetailComponent implements OnInit, OnDestroy {
     const station = this.stationDetail();
     if (!station) return false;
     return station.connectors.some(connector => ConnectorUtils.isAvailable(connector.status));
+  }
+
+  statusCategory(status: string): string {
+    return ConnectorUtils.getStatusCategory(status);
   }
 
   isAvailable(status: string): boolean {

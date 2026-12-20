@@ -2,18 +2,9 @@ import { Component, OnInit, OnDestroy, signal, computed, inject, DestroyRef, Cha
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatInputModule } from '@angular/material/input';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ChargePointService } from '../../../core/services/chargepoint.service';
 import { UserInfoService } from '../../../core/services/user-info.service';
@@ -21,7 +12,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SimpleTranslationService } from '../../../core/services/simple-translation.service';
 import { StationDetail } from '../../../core/models/station-detail.model';
-import { UserPaymentMethod, PaymentPlan } from '../../../core/models/user-info.model';
+import { UserPaymentMethod } from '../../../core/models/user-info.model';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { ErrorMessageComponent } from '../../../shared/components/error-message/error-message.component';
 import { TransactionStartDialogComponent } from '../../../shared/components/transaction-start-dialog/transaction-start-dialog.component';
@@ -30,22 +21,13 @@ import { ConnectorUtils } from '../../../shared/utils/connector.utils';
 @Component({
   selector: 'app-charge-initiation',
   imports: [
-    MatCardModule,
     MatIconModule,
     MatButtonModule,
     MatProgressSpinnerModule,
-    MatChipsModule,
-    MatDividerModule,
-    MatTooltipModule,
-    MatRadioModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatInputModule,
-    MatSnackBarModule,
     MatDialogModule,
     LoadingSpinnerComponent,
-    ErrorMessageComponent
-],
+    ErrorMessageComponent,
+  ],
   templateUrl: './charge-initiation.component.html',
   styleUrl: './charge-initiation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -95,7 +77,11 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
   readonly startBlockReason = computed<string | null>(() => {
     const connector = this.selectedConnector();
     const method = this.selectedPaymentMethod();
-    if (!connector) return 'chargeInitiation.selectConnectorToStart';
+    if (!connector) {
+      if (this._stationDetail()?.is_online === false) return 'chargeInitiation.stationOffline';
+      if (this.availableConnectors().length === 0) return 'chargeInitiation.noFreeConnector';
+      return 'chargeInitiation.chooseConnector';
+    }
     if (!ConnectorUtils.isAvailable(connector.status)) return 'chargeInitiation.connectorUnavailable';
     if (method && !this.isPaymentMethodUsable(method)) return 'chargeInitiation.paymentMethodFailed';
     return null;
@@ -103,13 +89,27 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
 
   readonly canStartCharge = computed(() => this.startBlockReason() === null);
 
+  readonly startLabel = computed(() => {
+    const connector = this.selectedConnector();
+    return connector
+      ? this.translationService.getReactive('chargeInitiation.startOnConnector', {
+          id: this.getConnectorDisplayName(connector),
+        })
+      : this.translationService.getReactive('chargeInitiation.startCharge');
+  });
+
+  readonly usablePaymentMethods = computed(() =>
+    this.userInfoService.getPaymentMethods().filter(m => this.isPaymentMethodUsable(m))
+  );
+
+  readonly activePlan = computed(() => {
+    const plans = this.userInfoService.getPaymentPlans();
+    return plans.find(p => p.is_default) ?? plans.find(p => p.is_active) ?? plans[0] ?? null;
+  });
+
   isPaymentMethodUsable(method: UserPaymentMethod): boolean {
     return (method.fail_count ?? 0) <= 0;
   }
-
-  readonly hasUsablePaymentMethod = computed(() =>
-    this.userInfoService.getPaymentMethods().some(m => this.isPaymentMethodUsable(m))
-  );
 
   ngOnInit() {
     // Initialize translations first
@@ -176,6 +176,7 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
       this.chargePointService.getStationDetail(id).subscribe({
         next: (station) => {
           this._stationDetail.set(station);
+          this.preselectSingleConnector(station);
         },
         error: (error) => {
           // Error loading station detail - handled by service
@@ -214,6 +215,14 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
     this._selectedPaymentMethod.set(defaultMethod ?? usable[0]);
   }
 
+  // One free connector is the only choice, so it is made for the user.
+  private preselectSingleConnector(station: StationDetail) {
+    const free = station.connectors.filter(c => ConnectorUtils.isAvailable(c.status));
+    if (free.length === 1 && !this._selectedConnector()) {
+      this._selectedConnector.set(free[0]);
+    }
+  }
+
   selectConnector(connector: StationDetail['connectors'][0]) {
     // Only allow selection of available connectors
     if (ConnectorUtils.isAvailable(connector.status)) {
@@ -231,96 +240,20 @@ export class ChargeInitiationComponent implements OnInit, OnDestroy {
     this._selectedPaymentMethod.set(method);
   }
 
-  /**
-   * Returns the per-kWh tariff price as a display string. The backend
-   * sends prices in minor units (cents), so we route through
-   * UserInfoService.formatPriceFromMinor which divides by 100 and
-   * formats with two decimals. Defaults to "0.25" (25 cents) when no
-   * plan is loaded yet.
-   */
-  getTariffPrice(): string {
-    const paymentPlans = this.userInfoService.getPaymentPlans();
-    if (paymentPlans.length === 0) {
-      return this.userInfoService.formatPriceFromMinor(25);
-    }
-    const defaultPlan = paymentPlans.find(plan => plan.is_default);
-    const activePlan = paymentPlans.find(plan => plan.is_active);
-    const selectedPlan = defaultPlan || activePlan || paymentPlans[0];
-    return this.userInfoService.formatPriceFromMinor(selectedPlan?.price_per_kwh ?? 25);
+  formatPrice(minor: number): string {
+    return this.userInfoService.formatPriceFromMinor(minor);
   }
-
-  /**
-   * Per-hour tariff price, same conversion as getTariffPrice.
-   * Defaults to "2.50" (250 cents) when no plan is loaded yet.
-   */
-  getTariffHourlyPrice(): string {
-    const paymentPlans = this.userInfoService.getPaymentPlans();
-    if (paymentPlans.length === 0) {
-      return this.userInfoService.formatPriceFromMinor(250);
-    }
-    const defaultPlan = paymentPlans.find(plan => plan.is_default);
-    const activePlan = paymentPlans.find(plan => plan.is_active);
-    const selectedPlan = defaultPlan || activePlan || paymentPlans[0];
-    return this.userInfoService.formatPriceFromMinor(selectedPlan?.price_per_hour ?? 250);
-  }
-
-
-  getTariffDescription(): string {
-    // Use UserInfoService methods directly like Profile component does
-    const paymentPlans = this.userInfoService.getPaymentPlans();
-    
-    if (paymentPlans.length === 0) {
-      return 'Loading tariff information...';
-    }
-    
-    const defaultPlan = paymentPlans.find(plan => plan.is_default);
-    const activePlan = paymentPlans.find(plan => plan.is_active);
-    const selectedPlan = defaultPlan || activePlan || paymentPlans[0];
-    
-    return selectedPlan?.description || 'Standard charging tariff';
-  }
-
 
   getCardBrandName(cardBrand: string): string {
     return this.userInfoService.getCardBrandName(cardBrand);
-  }
-
-  getCountryName(countryCode: string): string {
-    return this.userInfoService.getCountryName(countryCode);
   }
 
   formatExpiryDate(expiryDate: string): string {
     return this.userInfoService.formatExpiryDate(expiryDate);
   }
 
-  getStatusIcon(): string {
-    const station = this.stationDetail();
-    if (!station) return 'help';
-    if (!station.is_online) return 'wifi_off';
-    const availableConnectors = station.connectors.filter(c => ConnectorUtils.isAvailable(c.status)).length;
-    return availableConnectors > 0 ? 'check_circle' : 'warning';
-  }
-
-  getStatusIconClass(): string {
-    const station = this.stationDetail();
-    if (!station) return '';
-    if (!station.is_online) return 'status-offline';
-    const availableConnectors = station.connectors.filter(c => ConnectorUtils.isAvailable(c.status)).length;
-    return availableConnectors > 0 ? 'status-available' : 'status-unavailable-yellow';
-  }
-
-  getConnectorStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'available': return 'available';
-      case 'occupied': return 'occupied';
-      case 'charging': return 'occupied';
-      case 'outoforder': return 'out-of-order';
-      case 'out_of_order': return 'out-of-order';
-      case 'faulted': return 'faulted';
-      case 'reserved': return 'reserved';
-      case 'unavailable': return 'unknown';
-      default: return 'unknown';
-    }
+  statusCategory(status: string): string {
+    return ConnectorUtils.getStatusCategory(status);
   }
 
   getConnectorDisplayName(connector: StationDetail['connectors'][0]): string {

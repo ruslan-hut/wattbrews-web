@@ -96,7 +96,8 @@
       "stationOffline": "Estación offline",
       "stationDisabled": "Estación deshabilitada",
       "accessRequired": "Acceso requerido"
-    }
+    },
+    "chargeHere": "Cargar aquí"
   },
   "session": {
     "active": "Sesiones activas",
@@ -337,9 +338,20 @@
     "connectorUnavailable": "El conector seleccionado no está disponible. Selecciona otro.",
     "selectPaymentMethodToStart": "Por favor selecciona un método de pago para iniciar la carga",
     "paymentMethodFailed": "Este método de pago tuvo transacciones fallidas y no puede usarse. Selecciona otra tarjeta o añade una nueva.",
-    "noUsablePaymentMethod": "No hay métodos de pago utilizables. Añade una nueva tarjeta para continuar."
+    "noUsablePaymentMethod": "No hay métodos de pago utilizables. Añade una nueva tarjeta para continuar.",
+    "connectorHeading": "Conector",
+    "connectorHint": "Elige el que tiene tu cable conectado",
+    "paymentHeading": "Pagas con",
+    "priceHeading": "Precio",
+    "perKwh": "por kWh",
+    "perHour": "por hora",
+    "startOnConnector": "Cargar en el conector {{id}}",
+    "chooseConnector": "Elige un conector arriba",
+    "noFreeConnector": "Todos los conectores están ocupados",
+    "stationOffline": "Esta estación está desconectada",
+    "cardExpires": "caduca {{date}}"
   },
-  "sessions":{
+  "sessions": {
     "active": {
       "title": "Sesiones Activas",
       "subtitle": "Ver y monitorear tus sesiones de carga actualmente activas",
@@ -371,10 +383,10 @@
       "noTransactions": "No hay sesiones",
       "close": "Cerrar",
       "noData": {
-          "noSessions": "No se encontraron sesiones en este mes",
-          "searchCriteria": "No se encontraron sesiones que coincidan con los criterios de búsqueda"
+        "noSessions": "No se encontraron sesiones en este mes",
+        "searchCriteria": "No se encontraron sesiones que coincidan con los criterios de búsqueda"
       },
-      "auth":{
+      "auth": {
         "checking": "Verificando sesión...",
         "checkingMessage": "Verificando sesión...",
         "required": "Autenticación Requerida",
@@ -468,7 +480,15 @@
       "10": "Octubre",
       "11": "Noviembre",
       "12": "Diciembre"
-    }
+    },
+    "connectorStatus": {
+      "available": "Libre",
+      "charging": "Cargando",
+      "occupied": "Ocupado",
+      "faulted": "Fuera de servicio",
+      "unknown": "Desconocido"
+    },
+    "back": "Atrás"
   },
   "tools": {
     "websocket": {

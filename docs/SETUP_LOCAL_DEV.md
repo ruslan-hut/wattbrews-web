@@ -260,3 +260,22 @@ npm start
 **Last Updated**: October 2025  
 **Maintained By**: Development Team
 
+
+## Local stand (no production backend)
+
+`npm run stand` starts a mock evsys-back (`scripts/stand/mock-server.mjs`, REST + WebSocket on port 8787) and `ng serve` pointed at it. Sign-in still goes through Firebase; the mock accepts any token. Nothing reaches wattbrews.me, so the charge path can be clicked through without starting a real session.
+
+The stations cover each case of the client path:
+
+| Station | Case |
+|---|---|
+| Plaza Mayor | one free connector, preselected |
+| Puerto deportivo | two free connectors and a faulted one, user chooses |
+| Hotel Las Arenas | all connectors busy |
+| Mercado Central | station offline |
+| Parking Norte | start refused (failed card) |
+| Garaje Sur | station never starts, ends in timeout |
+
+Payment methods are set with `MOCK_USER`: `card` (default), `twocards`, `nocard`, `failedcard`, e.g. `MOCK_USER=twocards npm run stand`. A started session appears under active sessions and can be stopped. State lives in memory and resets on restart.
+
+The stand regenerates `src/environments/*` for the mock; the next `npm start` or `npm run build` regenerates them from `.env`.

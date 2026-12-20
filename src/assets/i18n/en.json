@@ -93,7 +93,8 @@
       "stationOffline": "Station offline",
       "stationDisabled": "Station disabled",
       "accessRequired": "Access required"
-    }
+    },
+    "chargeHere": "Charge here"
   },
   "session": {
     "active": "Active sessions",
@@ -334,9 +335,20 @@
     "connectorUnavailable": "The selected connector is not available. Please choose another one.",
     "selectPaymentMethodToStart": "Please select a payment method to start charging",
     "paymentMethodFailed": "This payment method had failed transactions and can't be used. Please choose another card or add a new one.",
-    "noUsablePaymentMethod": "No usable payment method available. Please add a new card to continue."
+    "noUsablePaymentMethod": "No usable payment method available. Please add a new card to continue.",
+    "connectorHeading": "Connector",
+    "connectorHint": "Choose the one your cable is plugged into",
+    "paymentHeading": "Pays with",
+    "priceHeading": "Price",
+    "perKwh": "per kWh",
+    "perHour": "per hour",
+    "startOnConnector": "Start charging on connector {{id}}",
+    "chooseConnector": "Choose a connector above",
+    "noFreeConnector": "All connectors are busy right now",
+    "stationOffline": "This station is offline",
+    "cardExpires": "expires {{date}}"
   },
-  "sessions":{
+  "sessions": {
     "active": {
       "title": "Active Sessions",
       "subtitle": "View and monitor your currently active charging sessions",
@@ -371,7 +383,7 @@
         "noSessions": "No sessions found in this month",
         "searchCriteria": "No sessions found that match the search criteria"
       },
-      "auth":{
+      "auth": {
         "checking": "Checking session...",
         "checkingMessage": "Checking session...",
         "required": "Authentication Required",
@@ -465,7 +477,15 @@
       "10": "October",
       "11": "November",
       "12": "December"
-    }
+    },
+    "connectorStatus": {
+      "available": "Free",
+      "charging": "Charging",
+      "occupied": "Occupied",
+      "faulted": "Out of service",
+      "unknown": "Unknown"
+    },
+    "back": "Back"
   },
   "tools": {
     "websocket": {

@@ -1,239 +1,172 @@
-<div class="charge-initiation-container">
-  <!-- Header -->
-  <div class="page-header">
-    <button mat-icon-button (click)="goBack()" class="back-button">
+<div class="charge-page">
+  <header class="page-header">
+    <button
+      mat-icon-button
+      class="back-button"
+      [attr.aria-label]="translationService.getReactive('common.back')"
+      (click)="goBack()"
+    >
       <mat-icon>arrow_back</mat-icon>
     </button>
-    <div class="header-content">
-      <h1 class="page-title">{{ translationService.getReactive('chargeInitiation.title') }}</h1>
-    </div>
-  </div>
+    <span class="page-title">{{ translationService.getReactive('chargeInitiation.title') }}</span>
+  </header>
 
-  <!-- Loading State -->
   @if (loading()) {
-    <div class="loading-container">
+    <div class="state-block">
       <app-loading-spinner></app-loading-spinner>
       <p>{{ translationService.getReactive('chargeInitiation.loadingStationDetails') }}</p>
     </div>
   }
 
-  <!-- Error State -->
   @if (error() && !loading()) {
-    <div class="error-container">
+    <div class="state-block">
       <app-error-message [message]="error()!"></app-error-message>
-      <button mat-raised-button color="primary" (click)="loadStationDetail()">
+      <button mat-stroked-button (click)="loadStationDetail()">
         <mat-icon>refresh</mat-icon>
         {{ translationService.getReactive('common.buttons.tryAgain') }}
       </button>
     </div>
   }
 
-  <!-- Charge Initiation Form -->
-  @if (stationDetail() && !loading() && !error()) {
-    <div class="charge-form">
-      <!-- Station Name -->
-      <div class="station-name-header">
-        <mat-icon [class]="getStatusIconClass()">{{ getStatusIcon() }}</mat-icon>
-        <span class="station-name">{{ stationDetail()!.title || stationDetail()!.charge_point_id }}</span>
-      </div>
+  @if (stationDetail(); as station) {
+    @if (!loading() && !error()) {
+      <section class="station">
+        <h1 class="station-name">{{ station.title || station.charge_point_id }}</h1>
+        @if (station.address) {
+          <p class="station-address">{{ station.address }}</p>
+        }
+      </section>
 
-      <!-- Connector Selection -->
-      <mat-card class="connector-selection-card">
-        <mat-card-header>
-          <mat-card-title>{{ translationService.getReactive('chargeInitiation.selectConnector') }}</mat-card-title>
-          <mat-card-subtitle>{{ translationService.getReactive('chargeInitiation.selectConnectorSubtitle') }}</mat-card-subtitle>
-        </mat-card-header>
-        
-        <mat-card-content>
-          <div class="connectors-grid">
-            @for (connector of allConnectors(); track connector.connector_id) {
-              <div 
-                class="connector-option"
-                [class.selected]="selectedConnector()?.connector_id === connector.connector_id"
-                [class.clickable]="isAvailable(connector.status)"
-                [class.not-clickable]="!isAvailable(connector.status)"
-                (click)="selectConnector(connector)">
-                
-                <div class="connector-header">
-                  <h4>{{ translationService.getReactive('chargeInitiation.connector') }} {{ getConnectorDisplayName(connector) }}</h4>
-                  <mat-chip [class]="getConnectorStatusClass(connector.status)">
-                    {{ connector.status }}
-                  </mat-chip>
-                </div>
-                
-                <div class="connector-details">
-                  <div class="connector-info">
-                    <span class="connector-label">{{ translationService.getReactive('chargeInitiation.type') }}</span>
-                    <span class="connector-value">{{ connector.type }}</span>
-                  </div>
-                  
-                  <div class="connector-info">
-                    <span class="connector-label">{{ translationService.getReactive('chargeInitiation.power') }}</span>
-                    <span class="connector-value">{{ connector.power }} {{ translationService.getReactive('common.units.kW') }}</span>
-                  </div>
-                </div>
-                
+      <fieldset class="block">
+        <legend class="block-heading">
+          {{ translationService.getReactive('chargeInitiation.connectorHeading') }}
+        </legend>
+        @if (availableConnectors().length > 1) {
+          <p class="block-hint">{{ translationService.getReactive('chargeInitiation.connectorHint') }}</p>
+        }
+
+        <div class="option-list">
+          @for (connector of allConnectors(); track connector.connector_id) {
+            @if (isAvailable(connector.status)) {
+              <label class="option" [class.checked]="selectedConnector()?.connector_id === connector.connector_id">
+                <input
+                  type="radio"
+                  name="connector"
+                  class="option-radio"
+                  [checked]="selectedConnector()?.connector_id === connector.connector_id"
+                  (change)="selectConnector(connector)"
+                />
+                <span class="connector-number">{{ getConnectorDisplayName(connector) }}</span>
+                <span class="option-main">
+                  <span class="option-title">{{ connector.type }}</span>
+                  <span class="option-meta">{{ connector.power }} {{ translationService.getReactive('common.units.kW') }}</span>
+                </span>
+                <span class="status status-available">
+                  {{ translationService.getReactive('common.connectorStatus.available') }}
+                </span>
+              </label>
+            } @else {
+              <div class="option option-unavailable">
+                <span class="option-radio-placeholder" aria-hidden="true"></span>
+                <span class="connector-number">{{ getConnectorDisplayName(connector) }}</span>
+                <span class="option-main">
+                  <span class="option-title">{{ connector.type }}</span>
+                  <span class="option-meta">{{ connector.power }} {{ translationService.getReactive('common.units.kW') }}</span>
+                </span>
+                <span [class]="'status status-' + statusCategory(connector.status)">
+                  {{ translationService.getReactive('common.connectorStatus.' + statusCategory(connector.status)) }}
+                </span>
               </div>
             }
-          </div>
-        </mat-card-content>
-      </mat-card>
+          }
+        </div>
+      </fieldset>
 
-      <!-- Start Charge Button -->
-      <div class="start-charge-section">
-        @if (selectedConnector()) {
-          <div class="selected-connector-info">
-            <mat-icon>power</mat-icon>
-            <span>{{ translationService.getReactive('chargeInitiation.selectedConnector') }} {{ getConnectorDisplayName(selectedConnector()!) }}</span>
+      <section class="block">
+        <h2 class="block-heading">{{ translationService.getReactive('chargeInitiation.paymentHeading') }}</h2>
+
+        @if (userInfoService.loading()) {
+          <div class="inline-state">
+            <mat-spinner diameter="20"></mat-spinner>
+            <span>{{ translationService.getReactive('chargeInitiation.loadingPaymentMethods') }}</span>
+          </div>
+        } @else if (userInfoService.error()) {
+          <div class="inline-state inline-error">
+            <span>{{ translationService.getReactive('chargeInitiation.failedToLoadPaymentMethods') }} {{ userInfoService.error() }}</span>
+            <button mat-button (click)="loadUserInfo()">
+              {{ translationService.getReactive('common.buttons.tryAgain') }}
+            </button>
+          </div>
+        } @else if (usablePaymentMethods().length === 0) {
+          <div class="notice">
+            <p>
+              {{ translationService.getReactive(userInfoService.getPaymentMethods().length > 0 ? 'chargeInitiation.noUsablePaymentMethod' : 'chargeInitiation.noPaymentMethods') }}
+            </p>
+            <button mat-stroked-button (click)="goToProfile()">
+              <mat-icon>add</mat-icon>
+              {{ translationService.getReactive('chargeInitiation.addPaymentMethod') }}
+            </button>
+          </div>
+        } @else if (usablePaymentMethods().length === 1) {
+          <div class="summary-row">
+            <mat-icon class="summary-icon" aria-hidden="true">credit_card</mat-icon>
+            <span class="option-main">
+              <span class="option-title">{{ getCardBrandName(usablePaymentMethods()[0].card_brand) }} ···· {{ usablePaymentMethods()[0].identifier.slice(-4) }}</span>
+              <span class="option-meta">{{ translationService.getReactive('chargeInitiation.cardExpires', { date: formatExpiryDate(usablePaymentMethods()[0].expiry_date) }) }}</span>
+            </span>
+          </div>
+        } @else {
+          <div class="option-list">
+            @for (method of usablePaymentMethods(); track method.identifier) {
+              <label class="option" [class.checked]="selectedPaymentMethod()?.identifier === method.identifier">
+                <input
+                  type="radio"
+                  name="payment"
+                  class="option-radio"
+                  [checked]="selectedPaymentMethod()?.identifier === method.identifier"
+                  (change)="selectPaymentMethod(method)"
+                />
+                <span class="option-main">
+                  <span class="option-title">{{ getCardBrandName(method.card_brand) }} ···· {{ method.identifier.slice(-4) }}</span>
+                  <span class="option-meta">{{ translationService.getReactive('chargeInitiation.cardExpires', { date: formatExpiryDate(method.expiry_date) }) }}</span>
+                </span>
+              </label>
+            }
           </div>
         }
-        
-        <button 
-          mat-button 
-          color="primary" 
-          class="start-charge-button"
+      </section>
+
+      @if (activePlan(); as plan) {
+        <section class="block">
+          <h2 class="block-heading">{{ translationService.getReactive('chargeInitiation.priceHeading') }}</h2>
+          <dl class="price-list">
+            <div class="price-row">
+              <dt>{{ translationService.getReactive('chargeInitiation.perKwh') }}</dt>
+              <dd>€{{ formatPrice(plan.price_per_kwh) }}</dd>
+            </div>
+            @if (plan.price_per_hour > 0) {
+              <div class="price-row">
+                <dt>{{ translationService.getReactive('chargeInitiation.perHour') }}</dt>
+                <dd>€{{ formatPrice(plan.price_per_hour) }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      <div class="action-bar">
+        <button
+          mat-flat-button
+          class="start-button"
           [disabled]="!canStartCharge()"
-          (click)="startCharge()">
-          <mat-icon>play_arrow</mat-icon>
-          {{ translationService.getReactive('chargeInitiation.startCharge') }}
+          (click)="startCharge()"
+        >
+          {{ startLabel() }}
         </button>
-        
         @if (startBlockReason(); as reason) {
-          <div class="start-charge-info">
-            <p>{{ translationService.getReactive(reason) }}</p>
-          </div>
+          <p class="action-hint" role="status">{{ translationService.getReactive(reason) }}</p>
         }
       </div>
-
-      <!-- Payment Method Selection -->
-      <mat-card class="payment-method-card">
-        <mat-card-header>
-          <mat-card-title>{{ translationService.getReactive('chargeInitiation.paymentMethod') }}</mat-card-title>
-          <mat-card-subtitle>{{ translationService.getReactive('chargeInitiation.paymentMethodSubtitle') }}</mat-card-subtitle>
-        </mat-card-header>
-        
-        <mat-card-content>
-          @if (userInfoService.loading()) {
-            <div class="payment-methods-loading">
-              <mat-spinner diameter="30"></mat-spinner>
-              <span>{{ translationService.getReactive('chargeInitiation.loadingPaymentMethods') }}</span>
-            </div>
-          }
-          
-          @if (userInfoService.error() && !userInfoService.loading()) {
-            <div class="payment-methods-error">
-              <mat-icon>error</mat-icon>
-              <span>{{ translationService.getReactive('chargeInitiation.failedToLoadPaymentMethods') }} {{ userInfoService.error() }}</span>
-              <button mat-button color="primary" (click)="loadUserInfo()">
-                <mat-icon>refresh</mat-icon>
-                {{ translationService.getReactive('common.buttons.tryAgain') }}
-              </button>
-            </div>
-          }
-          
-          @if (!userInfoService.loading() && !userInfoService.error() && userInfoService.getPaymentMethods().length > 0) {
-            <div class="payment-methods">
-              @for (method of userInfoService.getPaymentMethods(); track method.identifier) {
-                <div
-                  class="payment-method-option"
-                  [class.selected]="selectedPaymentMethod()?.identifier === method.identifier"
-                  [class.disabled]="!isPaymentMethodUsable(method)"
-                  [matTooltip]="isPaymentMethodUsable(method) ? '' : translationService.getReactive('chargeInitiation.paymentMethodFailed')"
-                  (click)="selectPaymentMethod(method)">
-
-                  <div class="payment-method-header">
-                    <mat-icon class="payment-icon">credit_card</mat-icon>
-                    <div class="payment-method-info">
-                      <h4>{{ getCardBrandName(method.card_brand) }} ****{{ method.identifier.slice(-4) }}</h4>
-                      <p>Expires {{ formatExpiryDate(method.expiry_date) }}</p>
-                    </div>
-                    @if (selectedPaymentMethod()?.identifier === method.identifier) {
-                      <mat-icon class="check-icon">check_circle</mat-icon>
-                    }
-                    @if (!isPaymentMethodUsable(method)) {
-                      <mat-icon class="failed-icon" aria-hidden="false">error_outline</mat-icon>
-                    }
-                  </div>
-
-                  <div class="payment-method-details">
-                    <span class="payment-method-label">Country:</span>
-                    <span class="payment-method-value">{{ getCountryName(method.card_country) }}</span>
-                  </div>
-
-                  @if (!isPaymentMethodUsable(method)) {
-                    <div class="payment-method-warning">
-                      {{ translationService.getReactive('chargeInitiation.paymentMethodFailed') }}
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-            @if (!hasUsablePaymentMethod()) {
-              <div class="no-usable-payment-method">
-                <mat-icon>error_outline</mat-icon>
-                <p>{{ translationService.getReactive('chargeInitiation.noUsablePaymentMethod') }}</p>
-                <button mat-raised-button color="primary" (click)="goToProfile()">
-                  <mat-icon>add</mat-icon>
-                  {{ translationService.getReactive('chargeInitiation.addPaymentMethod') }}
-                </button>
-              </div>
-            }
-          } @else {
-            @if (!userInfoService.loading()) {
-              <div class="no-payment-methods">
-                <mat-icon>credit_card_off</mat-icon>
-                <p>{{ translationService.getReactive('chargeInitiation.noPaymentMethods') }}</p>
-                <button mat-raised-button color="primary" (click)="goToProfile()">
-                  <mat-icon>add</mat-icon>
-                  {{ translationService.getReactive('chargeInitiation.addPaymentMethod') }}
-                </button>
-              </div>
-            }
-          }
-        </mat-card-content>
-      </mat-card>
-
-      <!-- Tariff Information -->
-      <mat-card class="tariff-card">
-        <mat-card-header>
-          <mat-card-title>{{ translationService.getReactive('chargeInitiation.tariffInformation') }}</mat-card-title>
-          <mat-card-subtitle>{{ getTariffDescription() }}</mat-card-subtitle>
-        </mat-card-header>
-        
-        <mat-card-content>
-          @if (userInfoService.loading()) {
-            <div class="tariff-loading">
-              <mat-spinner diameter="30"></mat-spinner>
-              <span>{{ translationService.getReactive('chargeInitiation.loadingTariffInformation') }}</span>
-            </div>
-          }
-          
-          @if (userInfoService.error() && !userInfoService.loading()) {
-            <div class="tariff-error">
-              <mat-icon>error</mat-icon>
-              <span>{{ translationService.getReactive('chargeInitiation.failedToLoadTariffInformation') }} {{ userInfoService.error() }}</span>
-              <button mat-button color="primary" (click)="loadUserInfo()">
-                <mat-icon>refresh</mat-icon>
-                {{ translationService.getReactive('common.buttons.tryAgain') }}
-              </button>
-            </div>
-          }
-          
-          @if (!userInfoService.loading() && !userInfoService.error() && userInfoService.getPaymentPlans().length > 0) {
-            <div class="tariff-info">
-              <div class="tariff-item">
-                <span class="tariff-label">{{ translationService.getReactive('chargeInitiation.pricePerKwh') }}</span>
-                <span class="tariff-value">€{{ getTariffPrice() }}/{{ translationService.getReactive('common.units.kWh') }}</span>
-              </div>
-              
-              <div class="tariff-item">
-                <span class="tariff-label">{{ translationService.getReactive('chargeInitiation.pricePerHour') }}</span>
-                <span class="tariff-value">€{{ getTariffHourlyPrice() }}/hour</span>
-              </div>
-            </div>
-          }
-        </mat-card-content>
-      </mat-card>
-    </div>
+    }
   }
 </div>

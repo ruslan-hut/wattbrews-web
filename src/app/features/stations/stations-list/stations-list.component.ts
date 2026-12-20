@@ -6,11 +6,8 @@ import { Subscription } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChargePointService } from '../../../core/services/chargepoint.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserInfoService } from '../../../core/services/user-info.service';
@@ -21,7 +18,7 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 import { ErrorMessageComponent } from '../../../shared/components/error-message/error-message.component';
 import { SimpleTranslationService } from '../../../core/services/simple-translation.service';
 import { ConnectorUtils } from '../../../shared/utils/connector.utils';
-import { SortByConnectorIdPipe } from '../../../shared/pipes';
+import { ConnectorStripComponent } from '../../../shared/components/connector-strip/connector-strip.component';
 
 @Component({
   selector: 'app-stations-list',
@@ -30,15 +27,12 @@ import { SortByConnectorIdPipe } from '../../../shared/pipes';
     MatIconModule,
     MatInputModule,
     MatFormFieldModule,
-    MatCardModule,
-    MatChipsModule,
     MatButtonModule,
     MatProgressSpinnerModule,
-    MatTooltipModule,
     LoadingSpinnerComponent,
     ErrorMessageComponent,
-    SortByConnectorIdPipe
-],
+    ConnectorStripComponent,
+  ],
   templateUrl: './stations-list.component.html',
   styleUrls: ['./stations-list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -208,52 +202,8 @@ export class StationsListComponent implements OnInit, OnDestroy {
     this._searchQuery.set('');
   }
 
-  trackByStationId(index: number, station: ChargePoint): string {
-    return station.charge_point_id;
-  }
-
-  getStatusIcon(station: ChargePoint): string {
-    if (!station.is_online) return 'wifi_off';
-    const availableConnectors = this.getAvailableConnectors(station);
-    return availableConnectors > 0 ? 'check_circle' : 'warning';
-  }
-
-  getStatusIconClass(station: ChargePoint): string {
-    if (!station.is_online) return 'status-offline';
-    const availableConnectors = this.getAvailableConnectors(station);
-    return availableConnectors > 0 ? 'status-available' : 'status-unavailable-yellow';
-  }
-
-  getTotalPower(station: ChargePoint): number {
-    return station.connectors.reduce((total, connector) => total + connector.power, 0);
-  }
-
   getAvailableConnectors(station: ChargePoint): number {
     return station.connectors.filter(connector => ConnectorUtils.isAvailable(connector.status)).length;
-  }
-
-  getConnectorStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'available': return 'available';
-      case 'charging': return 'occupied';
-      case 'preparing': return 'occupied';
-      case 'occupied': return 'occupied';
-      case 'out_of_order': return 'out_of_order';
-      case 'unavailable': return 'out_of_order';
-      case 'reserved': return 'reserved';
-      default: return 'out_of_order';
-    }
-  }
-
-  getConnectorTypeIcon(type: string): string {
-    switch (type.toLowerCase()) {
-      case 'type_1': return 'power';
-      case 'type_2': return 'power';
-      case 'ccs': return 'flash_on';
-      case 'chademo': return 'bolt';
-      case 'tesla': return 'electric_car';
-      default: return 'power';
-    }
   }
 
   viewStationDetails(stationId: string) {
@@ -263,13 +213,6 @@ export class StationsListComponent implements OnInit, OnDestroy {
 
   hasViewDetailsAccess(): boolean {
     return this.userInfoService.getAccessLevel() >= 5;
-  }
-
-  getViewDetailsTooltip(station: ChargePoint): string {
-    if (!this.hasViewDetailsAccess()) {
-      return this.translationService.get('stations.tooltips.accessRequired');
-    }
-    return this.translationService.get('stations.tooltips.viewDetails');
   }
 
   navigateToLogin() {
@@ -282,17 +225,10 @@ export class StationsListComponent implements OnInit, OnDestroy {
            this.getAvailableConnectors(station) > 0;
   }
 
-  getStartChargeTooltip(station: ChargePoint): string {
-    if (!station.is_online) {
-      return this.translationService.get('stations.tooltips.stationOffline');
-    }
-    if (!station.is_enabled) {
-      return this.translationService.get('stations.tooltips.stationDisabled');
-    }
-    if (this.getAvailableConnectors(station) === 0) {
-      return this.translationService.get('stations.tooltips.noAvailableConnectors');
-    }
-    return this.translationService.get('stations.tooltips.startCharging');
+  blockReasonKey(station: ChargePoint): string {
+    if (!station.is_online) return 'stations.tooltips.stationOffline';
+    if (!station.is_enabled) return 'stations.tooltips.stationDisabled';
+    return 'stations.tooltips.noAvailableConnectors';
   }
 
   startCharge(stationId: string): void {
